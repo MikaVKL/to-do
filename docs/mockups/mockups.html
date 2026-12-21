@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  :root{
+    --bg:#F5F2EC; --card:#FFFFFF; --ink:#2B2A33; --muted:#8A8794; --line:#ECE7DF;
+    --sage:#A9C5A0; --sage-d:#5F8656; --sage-l:#E6EFE2;
+    --lav:#BFB0E6; --lav-d:#6E5BB0; --lav-l:#EEE9FA;
+    --sand:#F1D39C; --sand-d:#A57A2A; --sand-l:#FBF1DE;
+    --sky:#A9C9E8; --sky-d:#3F6E9C; --sky-l:#E7F0F9;
+    --peach:#F3BCA6; --peach-d:#B0603F; --peach-l:#FCEAE2;
+    --stone:#D9D4CB; --stone-l:#EFEBE4;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Inter,sans-serif;background:#E4DED3;padding:40px;display:flex;flex-wrap:wrap;gap:40px;color:var(--ink)}
+  .wrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+  .label{font-weight:600;font-size:15px;color:#6b6658;letter-spacing:.02em}
+  .phone{width:390px;height:844px;background:var(--bg);border-radius:44px;overflow:hidden;position:relative;
+         box-shadow:0 20px 50px rgba(60,50,30,.18),0 0 0 10px #1f1e24}
+  .status{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 26px;font-size:14px;font-weight:600}
+  .content{padding:6px 20px 0}
+  h1{font-family:"Inter Display",Inter;font-size:30px;font-weight:700;letter-spacing:-.02em}
+  h2{font-size:17px;font-weight:650}
+  .sub{color:var(--muted);font-size:14px}
+  .card{background:var(--card);border-radius:20px;padding:14px 16px;box-shadow:0 2px 8px rgba(60,50,30,.05)}
+  .row{display:flex;align-items:center;gap:12px}
+  .between{justify-content:space-between}
+  .pill{border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;display:inline-block}
+  .dot{width:10px;height:10px;border-radius:50%}
+  .nav{position:absolute;bottom:0;left:0;right:0;height:84px;background:rgba(255,255,255,.92);border-top:1px solid var(--line);
+       display:flex;justify-content:space-around;padding-top:12px;font-size:11px;font-weight:600;color:var(--muted)}
+  .nav div{display:flex;flex-direction:column;align-items:center;gap:4px}
+  .nav .on{color:var(--ink)}
+  .ico{width:24px;height:24px;border-radius:8px;background:var(--stone-l)}
+  .nav .on .ico{background:var(--ink)}
+  .fab{position:absolute;right:22px;bottom:100px;width:58px;z-index:2;height:58px;border-radius:20px;background:var(--ink);color:#fff;
+       font-size:30px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(0,0,0,.2)}
+  .time{width:46px;font-size:13px;color:var(--muted);font-weight:600;flex-shrink:0}
+  .tl{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+  .item{flex:1;border-radius:18px;padding:12px 14px}
+  .fixed{background:var(--stone-l);color:#6f6a60}
+  .btn{white-space:nowrap;border-radius:14px;padding:9px 14px;font-weight:650;font-size:14px;border:none}
+  .check{width:26px;height:26px;border-radius:50%;border:2px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+  .bar{height:8px;border-radius:99px;background:var(--stone-l);overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:99px}
+  .chip{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:9px 12px;font-size:13px;font-weight:600}
+  .chip.sel{border-color:var(--ink);background:var(--ink);color:#fff}
+  .field{margin-top:18px}
+  .field .lbl{font-size:13px;font-weight:650;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em}
+  .scrim{position:absolute;inset:0;background:rgba(30,28,36,.35)}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:28px 28px 0 0;padding:12px 20px 30px}
+  .grab{width:40px;height:5px;border-radius:9px;background:var(--stone);margin:0 auto 16px}
+  .opt{display:flex;align-items:center;gap:14px;background:#fff;border-radius:16px;padding:14px;margin-top:8px;font-weight:600;font-size:15px}
+  .opt .oi{width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:17px}
+  .opt small{display:block;font-weight:500;color:var(--muted);font-size:12.5px;margin-top:2px}
+</style>
+</head>
+<body>
+
+<!-- 1 TODAY -->
+<div class="wrap"><div class="label">1 · Today</div>
+<div class="phone" id="s1">
+  <div class="status"><span>7:42</span><span>▴ ● 82%</span></div>
+  <div class="content">
+    <div class="sub">Monday, December 21</div>
+    <h1>Good morning</h1>
+    <div class="card row" style="margin-top:16px;gap:16px">
+      <svg width="62" height="62" viewBox="0 0 62 62"><circle cx="31" cy="31" r="25" fill="none" stroke="#EFEBE4" stroke-width="8"/>
+        <circle cx="31" cy="31" r="25" fill="none" stroke="#A9C5A0" stroke-width="8" stroke-linecap="round" stroke-dasharray="52 157" transform="rotate(-90 31 31)"/></svg>
+      <div style="flex:1"><h2>Still to do today</h2>
+        <div class="sub" style="margin-top:3px">15 min Painting · 20 min Reading</div>
+        <div class="sub" style="margin-top:2px;color:var(--sage-d);font-weight:600">1 of 3 done</div></div>
+    </div>
+    <div class="tl">
+      <div class="row"><div class="time">06:30</div>
+        <div class="item" style="background:var(--sage-l)"><div class="row between">
+          <div><div style="font-weight:650;text-decoration:line-through;color:var(--sage-d)">Gym</div><div class="sub">60 min · Fitness</div></div>
+          <div class="check" style="background:var(--sage);border-color:var(--sage);color:#fff">✓</div></div></div></div>
+      <div class="row"><div class="time">08:00</div>
+        <div class="item fixed"><div style="font-weight:600">School</div><div style="font-size:13px">until 15:15 · fixed</div></div></div>
+      <div class="row"><div class="time">15:15</div>
+        <div class="item" style="border:1.5px dashed var(--stone);background:transparent"><div style="font-weight:600;color:#8a8478">Free time</div>
+          <div class="sub">45 min · yours, nothing planned</div></div></div>
+      <div class="row"><div class="time">16:00</div>
+        <div class="item" style="background:#fff;box-shadow:0 0 0 2px var(--lav),0 6px 16px rgba(110,91,176,.15)">
+          <div class="row between"><div><div class="row" style="gap:8px"><span class="dot" style="background:var(--lav)"></span><b>Painting</b></div>
+            <div class="sub" style="margin-top:2px">15 min · Creative · next up</div></div>
+            <div class="check" style="color:var(--lav)"></div></div>
+          <div class="row" style="margin-top:12px;gap:8px">
+            <button class="btn" style="background:var(--lav-d);color:#fff">▶ Start</button>
+            <button class="btn" style="background:var(--lav-l);color:var(--lav-d)">Just 5 min?</button>
+            <button class="btn" style="background:transparent;color:var(--muted)">Move…</button></div></div></div>
+      <div class="row"><div class="time">17:00</div>
+        <div class="item fixed"><div style="font-weight:600">Work shift</div><div style="font-size:13px">until 21:00 · fixed</div></div></div>
+      <div class="row"><div class="time">21:15</div>
+        <div class="item" style="background:var(--sky-l)"><div class="row between">
+          <div><div style="font-weight:650">Reading</div><div class="sub">20 min · Learning</div></div>
+          <div class="check" style="color:var(--sky)"></div></div></div></div>
+    </div>
+  </div>
+  <div class="fab">+</div>
+  <div class="nav"><div class="on"><span class="ico"></span>Today</div><div><span class="ico"></span>Week</div><div><span class="ico"></span>Goals</div><div><span class="ico"></span>Review</div></div>
+</div></div>
+
+<!-- 2 ACTION SHEET -->
+<div class="wrap"><div class="label">2 · Tap on a session</div>
+<div class="phone" id="s2">
+  <div class="status"><span>15:58</span><span>▴ ● 64%</span></div>
+  <div class="content"><div class="sub">Monday, December 21</div><h1>Good afternoon</h1></div>
+  <div class="scrim"></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="row" style="gap:10px"><span class="dot" style="background:var(--lav);width:14px;height:14px"></span><h2 style="font-size:20px">Painting · 15 min</h2></div>
+    <div class="sub" style="margin-top:4px">Planned for 16:00 · 30 of 60 min done this week</div>
+    <div class="opt"><span class="oi" style="background:var(--sage-l);color:var(--sage-d)">✓</span><div>Mark as done</div></div>
+    <div class="opt"><span class="oi" style="background:var(--lav-l);color:var(--lav-d)">5</span><div>Just 5 minutes<small>Starting is the hardest part. 5 min counts too.</small></div></div>
+    <div class="opt"><span class="oi" style="background:var(--sky-l);color:var(--sky-d)">→</span><div>Move<small>Later today · Tomorrow · Pick a free slot</small></div></div>
+    <div class="row" style="gap:8px;margin:8px 0 0 50px;flex-wrap:wrap">
+      <span class="chip">Today 21:30</span><span class="chip sel">Tue 16:30</span><span class="chip">Wed 07:00</span><span class="chip">More…</span></div>
+    <div class="opt"><span class="oi" style="background:var(--stone-l);color:#7a7468">↷</span><div>Skip this time<small>No guilt. The minutes get spread over the rest of the week.</small></div></div>
+    <div class="opt"><span class="oi" style="background:var(--peach-l);color:var(--peach-d)">✎</span><div>Change duration</div></div>
+  </div>
+</div></div>
+
+<!-- 3 WEEK -->
+<div class="wrap"><div class="label">3 · Week</div>
+<div class="phone" id="s3">
+  <div class="status"><span>7:42</span><span>▴ ● 82%</span></div>
+  <div class="content">
+    <div class="row between"><h1>This week</h1><span class="sub">Dec 21 – 27</span></div>
+    <div class="row" style="justify-content:space-between;margin-top:14px">
+      <!-- day strip -->
+      <div style="display:flex;gap:6px;width:100%">
+        <div class="card" style="flex:1;padding:10px 0;text-align:center;background:var(--ink);color:#fff"><div style="font-size:11px;opacity:.7">MON</div><div style="font-weight:700;font-size:17px">21</div></div>
+        <div class="card" style="flex:1;padding:10px 0;text-align:center"><div style="font-size:11px;color:var(--muted)">TUE</div><div style="font-weight:700;font-size:17px">22</div></div>
+        <div class="card" style="flex:1;padding:10px 0;text-align:center"><div style="font-size:11px;color:var(--muted)">WED</div><div style="font-weight:700;font-size:17px">23</div></div>
+        <div class="card" style="flex:1;padding:10px 0;text-align:center"><div style="font-size:11px;color:var(--muted)">THU</div><div style="font-weight:700;font-size:17px">24</div></div>
+        <div class="card" style="flex:1;padding:10px 0;text-align:center"><div style="font-size:11px;color:var(--muted)">FRI</div><div style="font-weight:700;font-size:17px">25</div></div>
+        <div class="card" style="flex:1;padding:10px 0;text-align:center"><div style="font-size:11px;color:var(--muted)">SAT</div><div style="font-weight:700;font-size:17px">26</div></div>
+        <div class="card" style="flex:1;padding:10px 0;text-align:center"><div style="font-size:11px;color:var(--muted)">SUN</div><div style="font-weight:700;font-size:17px">27</div></div>
+      </div>
+    </div>
+    <!-- grid -->
+    <div class="card" style="margin-top:12px;padding:12px">
+      <div id="grid" style="display:grid;grid-template-columns:30px repeat(7,1fr);gap:4px;font-size:10px"></div>
+      <div class="row" style="gap:12px;margin-top:10px;flex-wrap:wrap;font-size:11px;color:var(--muted);font-weight:600">
+        <span class="row" style="gap:5px"><span class="dot" style="background:var(--sage)"></span>Fitness</span>
+        <span class="row" style="gap:5px"><span class="dot" style="background:var(--lav)"></span>Creative</span>
+        <span class="row" style="gap:5px"><span class="dot" style="background:var(--sky)"></span>Learning</span>
+        <span class="row" style="gap:5px"><span class="dot" style="background:var(--sand)"></span>Duties</span>
+        <span class="row" style="gap:5px"><span class="dot" style="background:var(--stone)"></span>Fixed</span></div>
+    </div>
+    <h2 style="margin-top:16px">Weekly goals</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+      <div class="card" style="padding:12px"><div class="row between"><b style="font-size:14px">Gym</b><span class="sub">1/3</span></div><div class="bar" style="margin-top:8px"><i style="width:33%;background:var(--sage)"></i></div></div>
+      <div class="card" style="padding:12px"><div class="row between"><b style="font-size:14px">Painting</b><span class="sub">0/60m</span></div><div class="bar" style="margin-top:8px"><i style="width:4%;background:var(--lav)"></i></div></div>
+      <div class="card" style="padding:12px"><div class="row between"><b style="font-size:14px">Cybersec</b><span class="sub">0/2</span></div><div class="bar" style="margin-top:8px"><i style="width:4%;background:var(--sky)"></i></div></div>
+      <div class="card" style="padding:12px"><div class="row between"><b style="font-size:14px">Math exam</b><span class="sub">in 9 d</span></div><div class="bar" style="margin-top:8px"><i style="width:20%;background:var(--sand)"></i></div></div>
+    </div>
+  </div>
+  <div class="nav"><div><span class="ico"></span>Today</div><div class="on"><span class="ico"></span>Week</div><div><span class="ico"></span>Goals</div><div><span class="ico"></span>Review</div></div>
+</div></div>
+
+<!-- 4 NEW GOAL -->
+<div class="wrap"><div class="label">4 · New goal</div>
+<div class="phone" id="s4">
+  <div class="status"><span>7:42</span><span>▴ ● 82%</span></div>
+  <div class="content">
+    <div class="row between"><span class="sub" style="font-weight:600">Cancel</span><b>New goal</b><span style="font-weight:700;color:var(--sage-d)">Save</span></div>
+    <div class="card" style="margin-top:16px;font-size:20px;font-weight:650">Gym</div>
+    <div class="field"><div class="lbl">What is it?</div>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><span class="chip sel">Interest</span><span class="chip">Duty</span><span class="chip">Fixed event</span></div>
+      <div class="row" style="gap:10px;margin-top:10px">
+        <span style="width:30px;height:30px;border-radius:10px;background:var(--sage);box-shadow:0 0 0 3px #fff,0 0 0 5px var(--ink)"></span>
+        <span style="width:30px;height:30px;border-radius:10px;background:var(--lav)"></span>
+        <span style="width:30px;height:30px;border-radius:10px;background:var(--sky)"></span>
+        <span style="width:30px;height:30px;border-radius:10px;background:var(--sand)"></span>
+        <span style="width:30px;height:30px;border-radius:10px;background:var(--peach)"></span></div></div>
+    <div class="field"><div class="lbl">How often?</div>
+      <div class="card row between"><span style="font-weight:600">Sessions per week</span>
+        <div class="row" style="gap:14px"><span class="chip" style="padding:4px 11px">−</span><b style="font-size:18px">3</b><span class="chip" style="padding:4px 11px">+</span></div></div>
+      <div class="card row between" style="margin-top:8px"><span style="font-weight:600">Length</span><span><b>60 min</b> <span class="sub">· min. 45</span></span></div></div>
+    <div class="field"><div class="lbl">When do you prefer it?</div>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><span class="chip sel">Early morning</span><span class="chip">Morning</span><span class="chip">Afternoon</span><span class="chip">Evening</span><span class="chip">Anytime</span></div>
+      <div class="row" style="gap:6px;margin-top:10px">
+        <span class="chip sel" style="flex:1;text-align:center;padding:9px 0">M</span><span class="chip" style="flex:1;text-align:center;padding:9px 0">T</span>
+        <span class="chip sel" style="flex:1;text-align:center;padding:9px 0">W</span><span class="chip" style="flex:1;text-align:center;padding:9px 0">T</span>
+        <span class="chip sel" style="flex:1;text-align:center;padding:9px 0">F</span><span class="chip" style="flex:1;text-align:center;padding:9px 0">S</span>
+        <span class="chip" style="flex:1;text-align:center;padding:9px 0">S</span></div>
+      <div class="sub" style="margin-top:6px">Preferred days. Others are allowed if needed.</div></div>
+    <div class="field"><div class="lbl">Does it fit?</div>
+      <div class="card" style="background:var(--sage-l)">
+        <div class="row between"><b style="color:var(--sage-d)">Yes, it fits ✓</b><span class="sub">this week</span></div>
+        <div class="bar" style="margin-top:10px;height:12px;background:#fff;display:flex">
+          <i style="width:48%;background:var(--sky);border-radius:0"></i><i style="width:22%;background:var(--sage);border-radius:0"></i></div>
+        <div class="sub" style="margin-top:8px">7h of 10h planned · 3h stay free time</div></div></div>
+  </div>
+</div></div>
+
+<!-- 5 FIXED / COMMITMENTS -->
+<div class="wrap"><div class="label">5 · Commitments (school, work)</div>
+<div class="phone" id="s5">
+  <div class="status"><span>19:05</span><span>▴ ● 51%</span></div>
+  <div class="content">
+    <h1>Commitments</h1>
+    <div class="sub">Everything that's fixed. The plan is built around it.</div>
+    <div class="card" style="margin-top:16px;background:var(--peach-l)">
+      <div class="row between"><h2>Work shifts</h2><span class="pill" style="background:#fff;color:var(--peach-d)">Changes weekly</span></div>
+      <div class="sub" style="margin-top:4px">Next week · Dec 28 – Jan 3</div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:12px;text-align:center;font-size:11px;font-weight:600">
+        <div>M<div style="margin-top:4px;background:#fff;border-radius:10px;padding:8px 0;color:var(--peach-d)">17–21</div></div>
+        <div>T<div style="margin-top:4px;border:1.5px dashed var(--stone);border-radius:10px;padding:8px 0;color:var(--muted)">+</div></div>
+        <div>W<div style="margin-top:4px;background:#fff;border-radius:10px;padding:8px 0;color:var(--peach-d)">14–20</div></div>
+        <div>T<div style="margin-top:4px;border:1.5px dashed var(--stone);border-radius:10px;padding:8px 0;color:var(--muted)">+</div></div>
+        <div>F<div style="margin-top:4px;background:#fff;border-radius:10px;padding:8px 0;color:var(--peach-d)">16–22</div></div>
+        <div>S<div style="margin-top:4px;background:#fff;border-radius:10px;padding:8px 0;color:var(--peach-d)">9–15</div></div>
+        <div>S<div style="margin-top:4px;border:1.5px dashed var(--stone);border-radius:10px;padding:8px 0;color:var(--muted)">+</div></div></div>
+      <div class="row" style="gap:8px;margin-top:12px"><button class="btn" style="background:#fff;color:var(--peach-d)">Copy last week</button><button class="btn" style="background:transparent;color:var(--muted)">Clear</button></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="row between"><h2>School timetable</h2><span class="sub">Repeats weekly</span></div>
+      <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
+        <div class="row between" style="background:var(--stone-l);border-radius:14px;padding:10px 12px"><div><b style="font-size:14px">Current</b><div class="sub" style="font-size:12.5px">until Jan 9 · Mon–Fri 08:00–15:15</div></div><span class="sub">›</span></div>
+        <div class="row between" style="background:var(--sand-l);border-radius:14px;padding:10px 12px"><div><b style="font-size:14px">New semester</b><div class="sub" style="font-size:12.5px">from Jan 12 · edited</div></div><span class="sub">›</span></div>
+      </div>
+      <div class="row between" style="margin-top:10px"><span class="sub">Holidays &amp; exceptions</span><span class="pill" style="background:var(--sky-l);color:var(--sky-d)">Dec 23 – Jan 6</span></div>
+    </div>
+    <div class="card row between" style="margin-top:12px"><div><h2>One-off events</h2><div class="sub">Dentist Tue 10:00 · Birthday Sat</div></div><span class="sub">›</span></div>
+    <div class="card row between" style="margin-top:12px"><div><h2>Sleep &amp; free time</h2><div class="sub">Awake 06:00–23:00 · 30% stays unplanned</div></div><span class="sub">›</span></div>
+  </div>
+  <div class="nav"><div><span class="ico"></span>Today</div><div><span class="ico"></span>Week</div><div class="on"><span class="ico"></span>Goals</div><div><span class="ico"></span>Review</div></div>
+</div></div>
+
+<!-- 6 REVIEW -->
+<div class="wrap"><div class="label">6 · Weekly review</div>
+<div class="phone" id="s6">
+  <div class="status"><span>18:30</span><span>▴ ● 70%</span></div>
+  <div class="content">
+    <div class="sub">Sunday · Dec 14 – 20</div>
+    <h1 style="font-size:26px">Your week</h1>
+    <div class="card" style="margin-top:16px;text-align:center;padding:14px">
+      <svg width="100" height="100" viewBox="0 0 130 130"><circle cx="65" cy="65" r="54" fill="none" stroke="#EFEBE4" stroke-width="14"/>
+        <circle cx="65" cy="65" r="54" fill="none" stroke="#A9C5A0" stroke-width="14" stroke-linecap="round" stroke-dasharray="265 340" transform="rotate(-90 65 65)"/>
+        <text x="65" y="72" text-anchor="middle" font-family="Inter Display" font-size="30" font-weight="700" fill="#2B2A33">78%</text></svg>
+      <h2 style="margin-top:8px">7 of 9 sessions done</h2>
+      <div class="sub">Better than last week (61%) 🌱</div></div>
+    <div class="card" style="margin-top:12px;display:flex;flex-direction:column;gap:12px">
+      <div><div class="row between" style="font-size:14px"><b>Gym</b><span class="sub">3/3 ✓</span></div><div class="bar" style="margin-top:6px"><i style="width:100%;background:var(--sage)"></i></div></div>
+      <div><div class="row between" style="font-size:14px"><b>Painting</b><span class="sub">60/60 min ✓</span></div><div class="bar" style="margin-top:6px"><i style="width:100%;background:var(--lav)"></i></div></div>
+      <div><div class="row between" style="font-size:14px"><b>Reading</b><span class="sub">2/2 ✓</span></div><div class="bar" style="margin-top:6px"><i style="width:100%;background:var(--sky)"></i></div></div>
+      <div><div class="row between" style="font-size:14px"><b>Cybersecurity</b><span class="sub">0/2 · skipped twice</span></div><div class="bar" style="margin-top:6px"><i style="width:3%;background:var(--sky)"></i></div></div>
+    </div>
+    <div class="card" style="margin-top:12px;background:var(--sand-l)">
+      <b style="font-size:14px">Suggestion</b>
+      <div style="font-size:14px;margin-top:4px;line-height:1.4">Cybersecurity didn't happen this week. Try 1× 45 min on Saturday instead of 2× in the evening?</div>
+      <div class="row" style="gap:8px;margin-top:10px"><button class="btn" style="background:var(--ink);color:#fff">Apply</button><button class="btn" style="background:#fff">Keep as is</button></div></div>
+    <div class="card row between" style="margin-top:12px"><div><b style="font-size:14px">Enter next week's shifts</b><div class="sub">Needed to plan Dec 28 – Jan 3</div></div><span class="pill" style="background:var(--peach-l);color:var(--peach-d)">Open</span></div>
+  </div>
+  <div class="nav"><div><span class="ico"></span>Today</div><div><span class="ico"></span>Week</div><div><span class="ico"></span>Goals</div><div class="on"><span class="ico"></span>Review</div></div>
+</div></div>
+
+<script>
+  // week grid: rows = time slots, cells colored
+  const g=document.getElementById('grid');
+  const days=['M','T','W','T','F','S','S'];
+  const hours=['6','8','10','12','14','16','18','20','22'];
+  const C={s:'var(--sage)',l:'var(--lav)',k:'var(--sky)',d:'var(--sand)',f:'var(--stone)',o:'transparent'};
+  const plan=[
+    'sososoo', // 6
+    'fffffoo', // 8
+    'fffffkl', // 10
+    'fffffoo', // 12
+    'fffffdo', // 14
+    'lofdfoo', // 16 (o free)
+    'fdfkfoo', // 18
+    'fofofok', // 20
+    'kokooo.', // 22
+  ];
+  g.innerHTML='<div></div>'+days.map(d=>`<div style="text-align:center;color:var(--muted);font-weight:700">${d}</div>`).join('');
+  hours.forEach((h,i)=>{
+    g.innerHTML+=`<div style="color:var(--muted);font-weight:600;text-align:right;padding-right:4px;line-height:22px">${h}</div>`;
+    [...plan[i]].forEach(c=>{
+      const bg=C[c]||'transparent';
+      const border=(c==='o'||c==='.')?'1px dashed #E3DDD2':'none';
+      g.innerHTML+=`<div style="height:22px;border-radius:7px;background:${bg};border:${border}"></div>`;
+    });
+  });
+</script>
+</body></html>
