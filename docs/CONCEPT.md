@@ -1,6 +1,6 @@
 # Konzept: Wochenplaner-App
 
-> Stand: 21.12.2026 · Status: Konzeptphase, noch kein Code
+> Stand: 21.12.2026 · Status: MVP umgesetzt (siehe README)
 
 ## Problem
 
@@ -135,7 +135,7 @@ Die Bilder entstehen aus [`mockups/mockups.html`](mockups/mockups.html) mit `nod
 ## Technik (Vorschlag)
 
 - **React Native + Expo + TypeScript**: ein Code für Android und später iOS
-- **Daten lokal** in SQLite, kein Server, kein Login
+- **Daten lokal** auf dem Handy (MVP: AsyncStorage; SQLite bei Bedarf später), kein Server, kein Login
 - `expo-notifications` für Erinnerungen, später `expo-calendar` für den Kalender
 - Android-Wecker über einen Intent (`AlarmClock.ACTION_SET_ALARM`)
 - APK über **EAS Build**, Installation per Download-Link
@@ -143,9 +143,9 @@ Die Bilder entstehen aus [`mockups/mockups.html`](mockups/mockups.html) mit `nod
 
 ## Fahrplan
 
-1. **MVP:** Ziele und Pflichten anlegen, feste Termine (Stundenplan, Schichten), automatischer Wochenplan, Today-Screen mit Done / Skip / Move / 5 min
-2. Zeit-Budget-Warnung, Tagestypen mit Weck- und Schlafzeiten, Erinnerungen
-3. Pflichten mit Deadline und Lernplanung, Wochenrückblick mit Vorschlägen
+1. ✅ **MVP:** Ziele und Pflichten anlegen, feste Termine (Stundenplan, Schichten), automatischer Wochenplan, Today-Screen mit Done / Skip / Move / 5 min. Vorgezogen und schon enthalten: Zeit-Budget-Warnung, Tagestypen mit Weck- und Schlafzeiten, Lernplanung für Pflichten, einfacher Wochenrückblick mit Vorschlägen
+2. Erinnerungen (Push), Wecker stellen per Tipp, „On track?“-Abfrage nach Lerneinheiten
+3. Eigenes App-Icon, Onboarding, Feinschliff des Rückblicks
 4. Kalender lesen, Statistiken, Dark Mode, Feinschliff
 5. Eventuell Veröffentlichung im Play Store
 
@@ -153,4 +153,4 @@ Die Bilder entstehen aus [`mockups/mockups.html`](mockups/mockups.html) mit `nod
 
 - Feinschliff des Designs (Farben, Icons, Dark Mode)
 - Genaue Planungsregeln (Tages-Obergrenze, Puffer zwischen Terminen)
-- App-Name
+- App-Name (Arbeitstitel: „Planner“)
