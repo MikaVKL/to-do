@@ -48,7 +48,7 @@ export default function EventForm() {
         <TimeStepper value={end} onChange={setEnd} />
       </FieldRow>
       {end <= start && <Sub style={{ marginTop: 6 }}>The end has to be after the start.</Sub>}
-      {kind === 'shift' && <Sub style={{ marginTop: 10 }}>After a late shift, the planner won't put an early-morning session on the next day.</Sub>}
+      {kind === 'shift' && <Sub style={{ marginTop: 10 }}>After a late shift, the planner won’t put an early-morning session on the next day.</Sub>}
       {existing && (
         <Button
           title="Delete"

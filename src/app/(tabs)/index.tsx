@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { DayTimeline } from '@/components/DayTimeline';
 import { Button, Card, Empty, Ring, Row, Screen, Sub, Title } from '@/components/ui';
@@ -20,7 +20,8 @@ export default function Today() {
   const now = useNow();
   const state = useStore();
   const replan = useStore((s) => s.replan);
-  useFocusEffect(useCallback(() => replan(), [replan, now.date]));
+  useFocusEffect(useCallback(() => replan(), [replan]));
+  useEffect(() => replan(), [replan, now.date]); // a new day has started
 
   const goals = new Map(state.goals.map((g) => [g.id, g]));
   const today = state.sessions.filter((s) => s.date === now.date && s.status !== 'skipped').sort((a, b) => a.start - b.start);

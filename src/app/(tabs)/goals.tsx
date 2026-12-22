@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Button, Card, Dot, Empty, Row, Screen, Segmented, Sub, Title } from '@/components/ui';
 import { useNow } from '@/hooks/useNow';
@@ -22,9 +22,12 @@ export function goalSummary(g: Goal): string {
 export default function Goals() {
   const params = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<'goals' | 'commitments'>(params.tab === 'commitments' ? 'commitments' : 'goals');
-  useEffect(() => {
+  // Follow links like /goals?tab=commitments (adjusting state during render, no effect needed)
+  const [lastParam, setLastParam] = useState(params.tab);
+  if (params.tab !== lastParam) {
+    setLastParam(params.tab);
     if (params.tab === 'commitments' || params.tab === 'goals') setTab(params.tab);
-  }, [params.tab]);
+  }
 
   return (
     <Screen>
