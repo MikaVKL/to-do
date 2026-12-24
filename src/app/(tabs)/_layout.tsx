@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ColorValue } from 'react-native';
 import type { IconName } from '@/components/ui';
 import { colors } from '@/theme/theme';
@@ -10,13 +11,21 @@ const icon = (name: IconName, active: IconName) =>
   };
 
 export default function TabsLayout() {
+  // Keep the tab bar above the system navigation bar when it is shown
+  const insets = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.ink,
         tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: { backgroundColor: 'rgba(255,255,255,0.96)', borderTopColor: colors.line, height: 64, paddingTop: 6 },
+        tabBarStyle: {
+          backgroundColor: 'rgba(255,255,255,0.96)',
+          borderTopColor: colors.line,
+          height: 64 + insets.bottom,
+          paddingTop: 6,
+          paddingBottom: insets.bottom + 6,
+        },
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
         sceneStyle: { backgroundColor: colors.bg },
       }}
