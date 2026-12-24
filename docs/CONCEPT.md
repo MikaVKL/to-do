@@ -1,6 +1,6 @@
 # Konzept: Wochenplaner-App
 
-> Stand: 21.12.2026 · Status: MVP umgesetzt (siehe README)
+> Stand: 24.12.2026 · Status: MVP und Phase A umgesetzt (siehe README)
 
 ## Problem
 
@@ -144,10 +144,11 @@ Die Bilder entstehen aus [`mockups/mockups.html`](mockups/mockups.html) mit `nod
 ## Fahrplan
 
 1. ✅ **MVP:** Ziele und Pflichten anlegen, feste Termine (Stundenplan, Schichten), automatischer Wochenplan, Today-Screen mit Done / Skip / Move / 5 min. Vorgezogen und schon enthalten: Zeit-Budget-Warnung, Tagestypen mit Weck- und Schlafzeiten, Lernplanung für Pflichten, einfacher Wochenrückblick mit Vorschlägen
-2. Erinnerungen (Push), Wecker stellen per Tipp, „On track?“-Abfrage nach Lerneinheiten
-3. Eigenes App-Icon, Onboarding, Feinschliff des Rückblicks
-4. Kalender lesen, Statistiken, Dark Mode, Feinschliff
-5. Eventuell Veröffentlichung im Play Store
+2. ✅ **Phase A – vollwertiger Kalender:** Wochenansicht als echter Kalender (eigene Farben und Kürzel, rote Jetzt-Linie, Vergangenes blass mit Rand), Today als Tageskalender, Monatsansicht, Tagesseite für jedes Datum, Termin per Tipp auf eine leere Stelle, ganztägige und mehrtägige Termine, Termine über Mitternacht, Wiederholungen (täglich bis jährlich, „nur dieser“ oder „alle“), Ort und Notizen, minutengenaue Zeitauswahl mit der Android-Uhr, Routinen (Frühstück, Schulweg, Mittag- und Abendessen), „Busy“ für Spontanes, höchstens eine Einheit pro Ziel und Tag plus Ruhetage, „Do it now“
+3. **Phase B:** Erinnerungen (Push), Backup und Export, Wecker stellen per Tipp, „On track?“-Abfrage nach Lerneinheiten
+4. **Phase C:** Google-Kalender-Sync, Homescreen-Widget (braucht die eigene APK)
+5. Eigenes App-Icon, Onboarding, Suche, Dark Mode, automatische Feiertage
+6. Eventuell Veröffentlichung im Play Store
 
 ## Offene Punkte
 

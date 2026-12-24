@@ -20,10 +20,16 @@ export const palette: Record<ColorKey, { base: string; light: string; dark: stri
   peach: { base: '#F3BCA6', light: '#FCEAE2', dark: '#B0603F', name: 'Peach' },
   rose: { base: '#EBB3C4', light: '#FBE8EE', dark: '#A84C6B', name: 'Rose' },
   mint: { base: '#9FD6CC', light: '#E3F4F1', dark: '#3A8576', name: 'Mint' },
+  slate: { base: '#B8C2D9', light: '#E9EDF5', dark: '#4A5A80', name: 'Slate' },
   stone: { base: '#D9D4CB', light: '#EFEBE4', dark: '#6F6A60', name: 'Stone' },
 };
 
 export const GOAL_COLORS: ColorKey[] = ['sage', 'lavender', 'sky', 'sand', 'peach', 'rose', 'mint'];
+/** Colors for fixed things (events, timetable, shifts): goal colors plus neutral ones. */
+export const ALL_COLORS: ColorKey[] = [...GOAL_COLORS, 'slate', 'stone'];
+
+/** Red line that marks the current time. */
+export const NOW_COLOR = '#E0533D';
 
 export const radius = { sm: 12, md: 16, lg: 20, xl: 28 };
 

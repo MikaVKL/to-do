@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { dayItems, fixedBlocksFor, planWeek, suggestSlots } from './planner';
+import { allDayItemsFor, dayView, fixedBlocksFor, layoutColumns, planWeek, suggestSlots } from './planner';
+import { occurrencesOn } from './events';
 import { weekSummary, suggestions } from './stats';
 import { weekdayOf } from './time';
-import { DEFAULT_SETTINGS, type DutyGoal, type Goal, type InterestGoal, type PlanInput, type Session, type Timetable } from './types';
+import { DEFAULT_SETTINGS, type DutyGoal, type FixedEvent, type Goal, type InterestGoal, type PlanInput, type Session, type Timetable } from './types';
 
 const MON = '2026-12-21';
 const day = (i: number) => `2026-12-${21 + i}`;
@@ -211,10 +212,108 @@ describe('suggestSlots and dayItems', () => {
     }
   });
 
-  it('shows free gaps between blocks', () => {
-    const items = dayItems(input(), day(0), before);
-    expect(items.some((i) => i.type === 'free')).toBe(true);
-    expect(items.some((i) => i.type === 'fixed')).toBe(true);
+  it('builds a day view with blocks, routines and wake time', () => {
+    const v = dayView(input(), day(0), before);
+    expect(v.blocks.some((b) => b.source === 'timetable')).toBe(true);
+    expect(v.blocks.some((b) => b.source === 'routine' && b.title === 'Get ready')).toBe(true);
+    expect(v.wake).toBe(DEFAULT_SETTINGS.wakeTime);
+    expect(v.freeMinutes).toBeGreaterThan(0);
+  });
+
+  it('puts overlapping items side by side', () => {
+    const cols = layoutColumns([
+      { item: 'a', start: 0, end: 60 },
+      { item: 'b', start: 30, end: 90 },
+      { item: 'c', start: 120, end: 150 },
+    ]);
+    expect(cols.find((c) => c.item === 'b')).toMatchObject({ col: 1, cols: 2 });
+    expect(cols.find((c) => c.item === 'c')).toMatchObject({ col: 0, cols: 1 });
+  });
+});
+
+const ev = (over: Partial<FixedEvent>): FixedEvent => ({ id: 'ev', kind: 'event', title: 'Event', date: day(0), start: h(10), end: h(11), ...over });
+
+describe('events', () => {
+  it('repeats weekly, biweekly, monthly and yearly, with exceptions', () => {
+    const weekly = ev({ repeat: { freq: 'weekly' }, exceptions: ['2027-01-04'] });
+    expect(occurrencesOn(weekly, '2026-12-28')).toHaveLength(1);
+    expect(occurrencesOn(weekly, '2027-01-04')).toHaveLength(0);
+    expect(occurrencesOn(weekly, '2026-12-29')).toHaveLength(0);
+    expect(occurrencesOn(ev({ repeat: { freq: 'biweekly' } }), '2026-12-28')).toHaveLength(0);
+    expect(occurrencesOn(ev({ repeat: { freq: 'monthly' } }), '2027-01-21')).toHaveLength(1);
+    expect(occurrencesOn(ev({ repeat: { freq: 'yearly' } }), '2027-12-21')).toHaveLength(1);
+    expect(occurrencesOn(ev({ repeat: { freq: 'weekly', until: day(6) } }), '2026-12-28')).toHaveLength(0);
+  });
+
+  it('splits overnight and multi-day events over the days', () => {
+    const shift = ev({ start: h(18), end: h(1) });
+    expect(occurrencesOn(shift, day(0))[0]).toMatchObject({ start: h(18), end: 24 * 60 });
+    expect(occurrencesOn(shift, day(1))[0]).toMatchObject({ start: 0, end: h(1) });
+    const trip = ev({ start: h(16), endDate: day(2), end: h(12) });
+    expect(occurrencesOn(trip, day(1))[0]).toMatchObject({ start: 0, end: 24 * 60, partial: true });
+  });
+
+  it('shows all-day events on top without blocking time, unless asked to', () => {
+    const birthday = ev({ title: 'Birthday', allDay: true, repeat: { freq: 'yearly' } });
+    const inp = input({ events: [birthday] });
+    expect(allDayItemsFor(day(0), inp).map((i) => i.title)).toEqual(['Birthday']);
+    expect(fixedBlocksFor(day(0), inp).some((b) => b.title === 'Birthday')).toBe(false);
+    const trip = input({ events: [{ ...birthday, title: 'Trip', blocksTime: true }] });
+    expect(fixedBlocksFor(day(0), trip).some((b) => b.title === 'Trip')).toBe(true);
+  });
+
+  it('plans nothing during a busy block', () => {
+    const paint = interest({ id: 'paint', sessionsPerWeek: 7, preferredTimes: ['evening'] });
+    const busy = ev({ kind: 'busy', title: 'Town', start: h(15), end: h(23) });
+    const { sessions } = planWeek(input({ goals: [paint], events: [busy] }), MON, before, id);
+    expect(sessions.some((x) => x.date === day(0))).toBe(false);
+  });
+});
+
+describe('routines', () => {
+  it('blocks commute and lunch around school, and nothing is planned on top', () => {
+    const inp = input({
+      routines: [
+        { id: 'lunch', title: 'Lunch', duration: 30, anchor: 'afterTimetable', days: [] },
+        { id: 'bus', title: 'Bus', duration: 25, anchor: 'aroundTimetable', days: [] },
+      ],
+    });
+    const v = dayView(inp, day(0), before);
+    const r = v.blocks.filter((b) => b.source === 'routine' && b.title !== 'Get ready' && b.title !== 'Wind down');
+    expect(r.map((b) => [b.title, b.start])).toEqual([
+      ['Bus', h(7, 35)],
+      ['Bus', h(15, 15)],
+      ['Lunch', h(15, 40)],
+    ]);
+    const paint = interest({ id: 'paint', sessionsPerWeek: 5, preferredTimes: ['afternoon'] });
+    const { sessions } = planWeek({ ...inp, goals: [paint] }, MON, before, id);
+    for (const x of sessions.filter((s) => weekdayOf(s.date) < 5)) expect(x.start).toBeGreaterThanOrEqual(h(16, 10));
+  });
+
+  it('moves breakfast after an early gym session', () => {
+    const inp = input({ goals: [gym], routines: [{ id: 'bf', title: 'Breakfast', duration: 20, anchor: 'afterWake', days: [] }] });
+    const { sessions } = planWeek(inp, MON, before, id);
+    const first = sessions.find((x) => x.goalId === 'gym')!;
+    const v = dayView({ ...inp, sessions }, first.date, before);
+    const bf = v.blocks.find((b) => b.title === 'Breakfast')!;
+    expect(bf.start).toBe(first.start + first.duration);
+  });
+});
+
+describe('spacing', () => {
+  it('never plans a goal twice on one day and keeps rest days', () => {
+    const g = { ...gym, preferredDays: [], restDays: 1 };
+    const { sessions } = planWeek(input({ goals: [g] }), MON, before, id);
+    const dates = sessions.map((x) => x.date).sort();
+    expect(new Set(dates).size).toBe(dates.length);
+    for (let i = 1; i < dates.length; i++) expect(dates[i] > `2026-12-${Number(dates[i - 1].slice(8)) + 1}`).toBe(true);
+  });
+
+  it('plans at most once a day even when only few days are left', () => {
+    const late = { date: day(4), minutes: h(4) }; // Friday early morning: Fri, Sat, Sun left
+    const { sessions } = planWeek(input({ goals: [{ ...gym, preferredDays: [] }] }), MON, late, id);
+    const dates = sessions.map((x) => x.date);
+    expect(new Set(dates).size).toBe(dates.length);
   });
 });
 

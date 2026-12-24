@@ -48,7 +48,8 @@ export default function GoalForm() {
   const [minMinutes, setMinMinutes] = useState(existing?.minMinutes ?? 15);
   const [times, setTimes] = useState<TimeOfDay[]>(existing?.preferredTimes ?? []);
   const [days, setDays] = useState<Weekday[]>(existing?.preferredDays ?? []);
-  const [perWeek, setPerWeek] = useState(existing?.kind === 'interest' ? existing.sessionsPerWeek : 2);
+  const [perWeek, setPerWeek] = useState(existing?.kind === 'interest' ? Math.min(7, existing.sessionsPerWeek) : 2);
+  const [restDays, setRestDays] = useState(existing?.kind === 'interest' ? existing.restDays ?? 0 : 0);
   const [dutyType, setDutyType] = useState<DutyType>(existing?.kind === 'duty' ? existing.dutyType : 'exam');
   const [difficulty, setDifficulty] = useState<Difficulty>(existing?.kind === 'duty' ? existing.difficulty : 'medium');
   const [deadline, setDeadline] = useState(existing?.kind === 'duty' ? existing.deadline : addDays(now.date, 10));
@@ -67,9 +68,9 @@ export default function GoalForm() {
       preferredDays: days,
     };
     return kind === 'interest'
-      ? { ...base, kind, sessionsPerWeek: perWeek }
+      ? { ...base, kind, sessionsPerWeek: perWeek, restDays }
       : { ...base, kind, dutyType, difficulty, deadline, totalMinutes };
-  }, [existing?.id, title, color, priority, paused, sessionMinutes, minMinutes, times, days, kind, perWeek, dutyType, difficulty, deadline, totalMinutes]);
+  }, [existing?.id, title, color, priority, paused, sessionMinutes, minMinutes, times, days, kind, perWeek, restDays, dutyType, difficulty, deadline, totalMinutes]);
 
   // "Does it fit?": plan this week with the draft and see what happens.
   const fit = useMemo(() => {
@@ -120,7 +121,10 @@ export default function GoalForm() {
         <>
           <Label>How often?</Label>
           <FieldRow label="Sessions per week">
-            <Stepper value={perWeek} onChange={setPerWeek} min={1} max={14} />
+            <Stepper value={perWeek} onChange={setPerWeek} min={1} max={7} />
+          </FieldRow>
+          <FieldRow label="Rest days between" hint="At most once a day anyway. E.g. 1 = never on two days in a row.">
+            <Stepper value={restDays} onChange={setRestDays} min={0} max={3} format={(v) => (v === 0 ? 'none' : `${v} ${v === 1 ? 'day' : 'days'}`)} />
           </FieldRow>
         </>
       ) : (

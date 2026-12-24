@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chip, Dot, Row, Stepper, Sub, type IconName } from '@/components/ui';
 import { useNow } from '@/hooks/useNow';
 import { suggestSlots } from '@/planner/planner';
-import { addDays, fmtDuration, fmtTime, weekDays, weekStartOf, weekdayOf, weekdayShort } from '@/planner/time';
+import { addDays, fmtDuration, fmtTime, roundUp, weekDays, weekStartOf, weekdayOf, weekdayShort } from '@/planner/time';
 import type { ColorKey } from '@/planner/types';
 import { planInput, useStore } from '@/store/store';
 import { colors, palette } from '@/theme/theme';
@@ -71,6 +71,15 @@ export default function SessionSheet() {
                   title="Just 5 minutes"
                   text="Starting is the hardest part. 5 min counts too."
                   onPress={() => act(() => state.changeDuration(session.id, 5))}
+                />
+              )}
+              {(session.date !== now.date || session.start > now.minutes + 5) && (
+                <Option
+                  icon="flash-outline"
+                  color="sand"
+                  title="Do it now"
+                  text={`Start at ${fmtTime(roundUp(now.minutes, 5))} instead`}
+                  onPress={() => act(() => state.move(session.id, now.date, roundUp(now.minutes, 5)))}
                 />
               )}
               <Option icon="arrow-forward" color="sky" title="Move" text={slots.length ? 'Pick a free slot:' : 'No free slot found in the next two weeks.'} />

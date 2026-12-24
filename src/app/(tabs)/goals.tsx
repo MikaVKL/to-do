@@ -5,7 +5,8 @@ import { Pressable, Text, View } from 'react-native';
 import { Button, Card, Dot, Empty, Row, Screen, Segmented, Sub, Title } from '@/components/ui';
 import { useNow } from '@/hooks/useNow';
 import { addDays, fmtDateShort, fmtDuration, fmtTime, weekDays, weekStartOf, weekdayOf, weekdayShort } from '@/planner/time';
-import type { Goal, TimeOfDay } from '@/planner/types';
+import { nextOccurrence } from '@/planner/events';
+import type { FixedEvent, Goal, TimeOfDay } from '@/planner/types';
 import { useStore } from '@/store/store';
 import { colors, font, palette } from '@/theme/theme';
 
@@ -112,14 +113,25 @@ function Commitments() {
   const days = weekDays(weekStart);
   const current = weekStartOf(now.date);
   const shifts = events.filter((e) => e.kind === 'shift');
-  const upcoming = events.filter((e) => e.kind === 'event' && e.date >= now.date).sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start);
+  const upcoming = events
+    .filter((e) => e.kind === 'event')
+    .map((e) => ({ e, next: nextOccurrence(e, e.endDate && e.endDate >= now.date && e.date < now.date ? e.date : now.date) }))
+    .filter((x): x is { e: FixedEvent; next: string } => x.next !== null)
+    .sort((a, b) => a.next.localeCompare(b.next) || a.e.start - b.e.start);
+  const holidayNow = holidays.find((h) => h.from <= now.date && now.date <= h.to);
   const p = palette.peach;
 
   const openEvent = (id: string, params: Record<string, string> = {}) => router.push({ pathname: '/event/[id]', params: { id, ...params } });
 
   return (
     <View>
-      <Card style={{ marginTop: 16, backgroundColor: p.light }}>
+      {holidayNow && (
+        <Card style={{ marginTop: 16, backgroundColor: palette.mint.light }} onPress={() => router.push({ pathname: '/holiday/[id]', params: { id: holidayNow.id } })}>
+          <Text style={{ fontWeight: '700', color: palette.mint.dark }}>🌴 {holidayNow.name} until {fmtDateShort(holidayNow.to)}</Text>
+          <Sub style={{ marginTop: 2 }}>No school these days. More free time gets planned.</Sub>
+        </Card>
+      )}
+      <Card style={{ marginTop: holidayNow ? 12 : 16, backgroundColor: p.light }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <Text style={font.h2}>Work shifts</Text>
           <Row gap={2}>
@@ -144,9 +156,9 @@ function Commitments() {
               <View key={d} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
                 <Text style={{ fontSize: 11, fontWeight: '700', color: colors.ink }}>{weekdayShort(i)[0]}</Text>
                 {own.map((s) => (
-                  <Pressable key={s.id} onPress={() => openEvent(s.id)} style={{ width: '100%', backgroundColor: '#fff', borderRadius: 10, paddingVertical: 7, alignItems: 'center' }}>
-                    <Text style={{ fontSize: 10.5, fontWeight: '700', color: p.dark }}>{fmtTime(s.start).replace(':00', '')}</Text>
-                    <Text style={{ fontSize: 10.5, fontWeight: '700', color: p.dark }}>{fmtTime(s.end).replace(':00', '')}</Text>
+                  <Pressable key={s.id} onPress={() => openEvent(s.id)} style={{ width: '100%', backgroundColor: palette[s.color ?? 'peach'].base, borderRadius: 10, paddingVertical: 7, alignItems: 'center' }}>
+                    <Text style={{ fontSize: 10.5, fontWeight: '700', color: colors.ink }}>{fmtTime(s.start).replace(':00', '')}</Text>
+                    <Text style={{ fontSize: 10.5, fontWeight: '700', color: colors.ink }}>{fmtTime(s.end).replace(':00', '')}</Text>
                   </Pressable>
                 ))}
                 <Pressable
@@ -202,14 +214,25 @@ function Commitments() {
       </Card>
 
       <Card style={{ marginTop: 12 }}>
-        <Text style={font.h2}>One-off events</Text>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Text style={font.h2}>Events</Text>
+          <Sub>Next up</Sub>
+        </Row>
         <View style={{ gap: 8, marginTop: 10 }}>
-          {upcoming.length === 0 && <Sub>Appointments, birthdays, anything fixed that happens once.</Sub>}
-          {upcoming.map((e) => (
-            <Pressable key={e.id} onPress={() => openEvent(e.id)} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 }}>
-              <Text style={{ fontWeight: '600', color: colors.ink }}>{e.title}</Text>
+          {upcoming.length === 0 && <Sub>Appointments, birthdays, trips … once or repeating.</Sub>}
+          {upcoming.slice(0, 12).map(({ e, next }) => (
+            <Pressable
+              key={e.id}
+              onPress={() => openEvent(e.id, e.repeat ? { occ: next } : {})}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 }}
+            >
+              <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: palette[e.color ?? 'sky'].base }} />
+              <Text numberOfLines={1} style={{ fontWeight: '600', color: colors.ink, flex: 1 }}>
+                {e.title}
+                {e.repeat ? ' ↻' : ''}
+              </Text>
               <Sub>
-                {weekdayShort(weekdayOf(e.date))}, {fmtDateShort(e.date)} · {fmtTime(e.start)}
+                {weekdayShort(weekdayOf(next))}, {fmtDateShort(next)} · {e.allDay ? 'all day' : fmtTime(e.start)}
               </Sub>
             </Pressable>
           ))}
@@ -242,7 +265,7 @@ function Commitments() {
       <Card style={{ marginTop: 12 }} onPress={() => router.push('/settings')}>
         <Row>
           <View style={{ flex: 1 }}>
-            <Text style={font.h2}>Sleep & free time</Text>
+            <Text style={font.h2}>Day & routines</Text>
             <SettingsLine />
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.stone} />
@@ -256,7 +279,7 @@ function SettingsLine() {
   const s = useStore((x) => x.settings);
   return (
     <Sub style={{ marginTop: 2 }}>
-      Up at {fmtTime(s.wakeTime)} (early days {fmtTime(s.earlyWakeTime)}) · {Math.round(s.freeShare * 100)}% stays unplanned
+      Up at {fmtTime(s.wakeTime)} (early days {fmtTime(s.earlyWakeTime)}) · meals, way to school … · {Math.round(s.freeShare * 100)}% stays unplanned
     </Sub>
   );
 }

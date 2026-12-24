@@ -8,7 +8,7 @@ Konzept: [docs/CONCEPT.md](docs/CONCEPT.md)
 |---|---|---|---|---|---|
 | ![](docs/screenshots/today.png) | ![](docs/screenshots/week.png) | ![](docs/screenshots/session.png) | ![](docs/screenshots/goal.png) | ![](docs/screenshots/commitments.png) | ![](docs/screenshots/review.png) |
 
-## Stand: MVP
+## Stand: MVP + Phase A (Kalender)
 
 - **Ziele**
   - Interessen (x-mal pro Woche) und Pflichten mit Deadline (Exam / Assignment / Project, Aufwand nach Schwierigkeit)
@@ -18,13 +18,16 @@ Konzept: [docs/CONCEPT.md](docs/CONCEPT.md)
   - Stundenpläne mit Gültigkeitsdatum
   - Ferien und Ausnahmen
   - Job-Schichten pro Woche, mit „Copy last week“
-  - Einmalige Termine
+  - Termine: ganztägig (z. B. Geburtstag, blockiert keine Zeit) oder zeitlich, mehrtägig, über Mitternacht, wiederholt (täglich bis jährlich, einzeln änderbar), mit Farbe, Kürzel, Ort und Notizen
+  - Routinen: Frühstück, Schulweg, Mittag- und Abendessen … darüber wird nichts geplant
+  - Zeitauswahl minutengenau mit der Android-Uhr
 - **Automatischer Wochenplan**
   - Hält einen festen Anteil Freizeit frei
   - Tages-Obergrenze für Interessen, Puffer zwischen Terminen
   - **Early days:** Ein Ziel am frühen Morgen (z. B. Gym) bedeutet um 5:00 aufstehen und am Vorabend um 21:00 ins Bett. Nach einer späten Schicht wird kein früher Termin eingeplant.
-- **Today:** Done, Just 5 min, Move (mit freien Slots), Skip (wird neu verteilt), Change duration
-- **Week:** Wochenübersicht, Fortschritt pro Ziel, Hinweis, was nicht reinpasst
+  - Höchstens eine Einheit pro Ziel und Tag, optional Ruhetage dazwischen
+- **Today:** Tageskalender mit Jetzt-Linie, Weck- und Schlafzeit. Done, Just 5 min, Do it now, Move (mit freien Slots), Skip (wird neu verteilt), Change duration. **Busy** blockt spontan Zeit, alles darin wird verschoben.
+- **Week:** Kalender wie Untis (eigene Farben, Kürzel, Vergangenes blass), Monatsansicht, jeder Tag zum Öffnen, Termin per Tipp auf eine leere Stelle, Fortschritt pro Ziel, Hinweis, was nicht reinpasst
 - **Review:** Erledigt-Quote, Vergleich zur Vorwoche, Vorschläge, Erinnerung an die Schichten der nächsten Woche
 
 Alle Daten bleiben lokal auf dem Handy. Es gibt noch keine Erinnerungen per Push und keinen Kalender-Sync, siehe Fahrplan im Konzept.

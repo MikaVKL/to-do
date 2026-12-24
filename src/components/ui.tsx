@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps, ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
-import { addDays, fmtDateShort, fmtTime, weekdayOf, weekdayShort, type Minutes } from '@/planner/time';
+import { addDays, fmtDateShort, fmtTime, parseDate, toDateStr, weekdayOf, weekdayShort, type Minutes } from '@/planner/time';
 import type { ColorKey } from '@/planner/types';
 import { colors, font, palette, radius, shadow } from '@/theme/theme';
 
@@ -120,8 +121,33 @@ export function Stepper({
   );
 }
 
-export function TimeStepper({ value, onChange, step = 15 }: { value: Minutes; onChange: (v: Minutes) => void; step?: number }) {
-  return <Stepper value={value} onChange={onChange} step={step} min={0} max={24 * 60 - step} format={fmtTime} />;
+/**
+ * Time to the minute. Android opens the system clock (dial or keyboard);
+ * elsewhere (web preview) it falls back to a 5-minute stepper.
+ */
+export function TimeStepper({ value, onChange, step = 5 }: { value: Minutes; onChange: (v: Minutes) => void; step?: number }) {
+  if (Platform.OS !== 'android') {
+    return <Stepper value={value} onChange={onChange} step={step} min={0} max={24 * 60 - step} format={fmtTime} />;
+  }
+  const open = () => {
+    const d = new Date();
+    d.setHours(Math.floor(value / 60), value % 60, 0, 0);
+    DateTimePickerAndroid.open({
+      value: d,
+      mode: 'time',
+      is24Hour: true,
+      design: 'material',
+      onChange: (e, picked) => {
+        if (e.type === 'set' && picked) onChange(picked.getHours() * 60 + picked.getMinutes());
+      },
+    });
+  };
+  return (
+    <Pressable onPress={open} style={styles.pickBtn} hitSlop={6}>
+      <Ionicons name="time-outline" size={15} color={colors.muted} />
+      <Text style={styles.pickText}>{fmtTime(value)}</Text>
+    </Pressable>
+  );
 }
 
 /** A labelled row inside a card: "Label ........ control". */
@@ -249,6 +275,8 @@ const styles = StyleSheet.create({
   button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14 },
   chip: { borderWidth: 1.5, borderColor: colors.line, backgroundColor: '#fff', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 12 },
   chipSel: { backgroundColor: colors.ink, borderColor: colors.ink },
+  pickBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 34, borderRadius: 12, borderWidth: 1.5, borderColor: colors.line, backgroundColor: '#fff' },
+  pickText: { fontSize: 15, fontWeight: '700', color: colors.ink, fontVariant: ['tabular-nums'] },
   stepBtn: { width: 34, height: 30, borderRadius: 12, borderWidth: 1.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
   input: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, fontSize: 18, fontWeight: '600', color: colors.ink, ...shadow },
   segment: { backgroundColor: colors.stoneLight, borderRadius: 14, padding: 4 },
@@ -262,12 +290,29 @@ export function DateStepper({ value, onChange, min }: { value: string; onChange:
       <Pressable style={styles.stepBtn} disabled={!!min && value <= min} onPress={() => onChange(addDays(value, -1))} hitSlop={6}>
         <Ionicons name="chevron-back" size={16} color={colors.ink} />
       </Pressable>
-      <Text style={{ fontSize: 15, fontWeight: '700', minWidth: 92, textAlign: 'center', color: colors.ink }}>
-        {weekdayShort(weekdayOf(value))}, {fmtDateShort(value)}
-      </Text>
+      <Pressable onPress={() => openDatePicker(value, onChange, min)} disabled={Platform.OS !== 'android'}>
+        <Text style={{ fontSize: 15, fontWeight: '700', minWidth: 92, textAlign: 'center', color: colors.ink }}>
+          {weekdayShort(weekdayOf(value))}, {fmtDateShort(value)}
+        </Text>
+      </Pressable>
       <Pressable style={styles.stepBtn} onPress={() => onChange(addDays(value, 1))} hitSlop={6}>
         <Ionicons name="chevron-forward" size={16} color={colors.ink} />
       </Pressable>
     </Row>
   );
+}
+
+/** Android: opens the system calendar to pick a date. */
+export function openDatePicker(value: string, onChange: (v: string) => void, min?: string) {
+  if (Platform.OS !== 'android') return;
+  DateTimePickerAndroid.open({
+    value: parseDate(value),
+    mode: 'date',
+    design: 'material',
+    firstDayOfWeek: 1,
+    minimumDate: min ? parseDate(min) : undefined,
+    onChange: (e, picked) => {
+      if (e.type === 'set' && picked) onChange(toDateStr(picked));
+    },
+  });
 }

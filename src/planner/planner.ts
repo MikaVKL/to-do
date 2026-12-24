@@ -7,14 +7,20 @@ import {
   type DateStr,
   type Minutes,
 } from './time';
+import { occurrencesOn } from './events';
 import type {
+  AllDayItem,
+  ColorKey,
   Difficulty,
   DutyGoal,
   DutyType,
   FixedBlock,
+  FixedEvent,
   Goal,
+  Holiday,
   InterestGoal,
   PlanInput,
+  Routine,
   Session,
   Settings,
   TimeOfDay,
@@ -37,35 +43,83 @@ export function suggestedEffort(type: DutyType, difficulty: Difficulty): Minutes
 // Fixed blocks
 // ---------------------------------------------------------------------------
 
-export function fixedBlocksFor(date: DateStr, input: Pick<PlanInput, 'timetables' | 'events' | 'holidays'>): FixedBlock[] {
+type FixedInput = Pick<PlanInput, 'timetables' | 'events' | 'holidays'>;
+
+export const DEFAULT_EVENT_COLOR: Record<FixedEvent['kind'], ColorKey> = { event: 'sky', shift: 'peach', busy: 'stone' };
+
+export function holidayOn(date: DateStr, input: Pick<PlanInput, 'holidays'>): Holiday | undefined {
+  return input.holidays.find((h) => h.from <= date && date <= h.to);
+}
+
+/** Timetable blocks and timed events on a day (no routines, no all-day events). */
+export function fixedBlocksFor(date: DateStr, input: FixedInput): FixedBlock[] {
   const blocks: FixedBlock[] = [];
-  const onHoliday = input.holidays.some((h) => h.from <= date && date <= h.to);
   const wd = weekdayOf(date);
-  if (!onHoliday) {
+  if (!holidayOn(date, input)) {
     for (const t of input.timetables) {
       if (t.validFrom && date < t.validFrom) continue;
       if (t.validTo && date > t.validTo) continue;
       for (const e of t.entries) {
         if (e.weekday === wd) {
-          blocks.push({ id: `${t.id}:${e.id}:${date}`, title: e.title, date, start: e.start, end: e.end, source: 'timetable', color: t.color });
+          blocks.push({
+            id: `${t.id}:${e.id}:${date}`,
+            title: e.title,
+            date,
+            start: e.start,
+            end: e.end,
+            source: 'timetable',
+            color: e.color ?? t.color,
+            abbr: e.abbr,
+            refId: t.id,
+          });
         }
       }
     }
   }
   for (const e of input.events) {
-    if (e.date === date) {
+    for (const o of occurrencesOn(e, date)) {
+      if (e.allDay && !e.blocksTime) continue;
       blocks.push({
-        id: e.id,
+        id: `${e.id}:${o.occurrence}`,
         title: e.title,
         date,
-        start: e.start,
-        end: e.end,
+        start: o.start,
+        end: o.end,
         source: e.kind,
-        color: e.kind === 'shift' ? 'peach' : 'stone',
+        color: e.color ?? DEFAULT_EVENT_COLOR[e.kind],
+        abbr: e.abbr,
+        location: e.location,
+        notes: e.notes,
+        refId: e.id,
+        occurrence: o.occurrence,
+        partial: o.partial || !!e.allDay,
+        allDay: e.allDay,
       });
     }
   }
-  return blocks.sort((a, b) => a.start - b.start);
+  return blocks.sort((a, b) => a.start - b.start || b.end - a.end);
+}
+
+/** All-day events and holidays on a day. */
+export function allDayItemsFor(date: DateStr, input: FixedInput): AllDayItem[] {
+  const items: AllDayItem[] = [];
+  const h = holidayOn(date, input);
+  if (h) items.push({ id: `h:${h.id}`, title: h.name, color: 'mint', kind: 'holiday', refId: h.id, blocksTime: false });
+  for (const e of input.events) {
+    if (!e.allDay) continue;
+    for (const o of occurrencesOn(e, date)) {
+      items.push({
+        id: `${e.id}:${o.occurrence}`,
+        title: e.title,
+        color: e.color ?? DEFAULT_EVENT_COLOR[e.kind],
+        kind: 'event',
+        refId: e.id,
+        occurrence: o.occurrence,
+        blocksTime: !!e.blocksTime,
+      });
+    }
+  }
+  return items;
 }
 
 // ---------------------------------------------------------------------------
@@ -143,6 +197,81 @@ class DayModel {
     return [start, end];
   }
 
+  wakeOf(date: DateStr, opts: { asEarly?: boolean; excludeId?: string } = {}): Minutes {
+    const early = opts.asEarly || this.isEarlyDay(date, opts.excludeId);
+    return early ? this.settings.earlyWakeTime : this.settings.wakeTime;
+  }
+
+  bedOf(date: DateStr, opts: { excludeId?: string } = {}): Minutes {
+    return this.isEarlyDay(addDays(date, 1), opts.excludeId) ? this.settings.earlyBedTime : this.settings.bedTime;
+  }
+
+  /**
+   * Routine blocks of a day: morning routine and wind-down from the settings, plus the user's routines.
+   * On early days, after-wake routines (breakfast …) follow the early sessions.
+   */
+  routines(date: DateStr, opts: { asEarly?: boolean; excludeId?: string } = {}): FixedBlock[] {
+    const s = this.settings;
+    const wake = this.wakeOf(date, opts);
+    const bed = this.bedOf(date, opts);
+    const wd = weekdayOf(date);
+    const out: FixedBlock[] = [];
+    const block = (r: Pick<Routine, 'id' | 'title'>, start: Minutes, end: Minutes) => {
+      if (end > start) {
+        out.push({ id: `r:${r.id}:${date}:${start}`, title: r.title, date, start, end, source: 'routine', color: 'stone', refId: r.id });
+      }
+    };
+
+    if (s.morningRoutine > 0) block({ id: 'morning', title: 'Get ready' }, wake, wake + s.morningRoutine);
+    if (s.windDown > 0) block({ id: 'winddown', title: 'Wind down' }, bed - s.windDown, bed);
+
+    const list = (this.input.routines ?? []).filter((r) => r.days.length === 0 || r.days.includes(wd));
+    if (!list.length) return out;
+
+    let afterWake = wake + s.morningRoutine;
+    if (wake < s.wakeTime) {
+      const early = this.sessionsOn(date, opts.excludeId).filter((x) => x.start < s.wakeTime);
+      afterWake = early.length ? Math.max(afterWake, ...early.map((x) => x.start + x.duration)) : s.wakeTime + s.morningRoutine;
+    }
+    let beforeBed = bed - s.windDown;
+    const school = this.fixed(date).filter((b) => b.source === 'timetable');
+    let beforeSchool = school.length ? Math.min(...school.map((b) => b.start)) : 0;
+    let afterSchool = school.length ? Math.max(...school.map((b) => b.end)) : 0;
+    // commute first, so that it sits right next to school and lunch comes after it
+    const order: Routine['anchor'][] = ['afterWake', 'beforeBed', 'fixed', 'aroundTimetable', 'afterTimetable'];
+    const sorted = [...list].sort((x, y) => order.indexOf(x.anchor) - order.indexOf(y.anchor));
+    for (const r of sorted) {
+      const item = { id: r.id, title: r.emoji ? `${r.emoji} ${r.title}` : r.title };
+      switch (r.anchor) {
+        case 'afterWake':
+          block(item, afterWake, afterWake + r.duration);
+          afterWake += r.duration;
+          break;
+        case 'beforeBed':
+          block(item, beforeBed - r.duration, beforeBed);
+          beforeBed -= r.duration;
+          break;
+        case 'fixed':
+          if (r.time !== undefined) block(item, r.time, r.time + r.duration);
+          break;
+        case 'aroundTimetable':
+          if (!school.length) break;
+          block(item, beforeSchool - r.duration, beforeSchool);
+          beforeSchool -= r.duration;
+          block(item, afterSchool, afterSchool + r.duration);
+          afterSchool += r.duration;
+          break;
+        case 'afterTimetable':
+          if (!school.length) break;
+          block(item, afterSchool, afterSchool + r.duration);
+          afterSchool += r.duration;
+          break;
+      }
+    }
+    out.sort((x, y) => x.start - y.start);
+    return out;
+  }
+
   /** Latest time the evening may run if the next day becomes an early day. */
   get earlyEveningEnd(): Minutes {
     return this.settings.earlyBedTime - this.settings.windDown;
@@ -162,6 +291,7 @@ class DayModel {
     const [fs, fe] = this.frame(date, opts);
     const buf = this.settings.buffer;
     const busy: Interval[] = this.fixed(date).map((b) => [b.start - buf, b.end + buf]);
+    for (const r of this.routines(date, opts)) busy.push([r.start, r.end]);
     if (opts.withSessions !== false) {
       for (const s of this.sessionsOn(date, opts.excludeId)) busy.push([s.start - buf, s.start + s.duration + buf]);
     }
@@ -309,6 +439,13 @@ export function planWeek(input: PlanInput, weekStart: DateStr, now: Now, newId: 
     );
   };
 
+  /** Interests: never twice on the same day, and keep the rest days between sessions (also across weeks). */
+  const allowedDays = (g: InterestGoal, candidates: DateStr[]) => {
+    const own = model.sessions.filter((x) => x.goalId === g.id && x.status !== 'skipped');
+    const gap = g.restDays ?? 0;
+    return candidates.filter((d) => !own.some((x) => Math.abs(diffDays(x.date, d)) <= gap));
+  };
+
   /** Lengths to try for one interest session on a day: full, then shorter, within the daily cap. */
   const lengthsFor = (g: Goal, date: DateStr) => {
     const room = s.dailyCap - interestLoad(date);
@@ -321,7 +458,7 @@ export function planWeek(input: PlanInput, weekStart: DateStr, now: Now, newId: 
     let need = remaining.get(g.id)!;
     while (need > 0) {
       let placed = false;
-      for (const d of orderDays(g, open)) {
+      for (const d of orderDays(g, allowedDays(g, open))) {
         const prev = addDays(d, -1);
         const prevEnd = Math.max(
           0,
@@ -417,7 +554,7 @@ export function planWeek(input: PlanInput, weekStart: DateStr, now: Now, newId: 
       }
       let placed = false;
       let budgetHit = false;
-      for (const d of orderDays(g, open)) {
+      for (const d of orderDays(g, allowedDays(g, open))) {
         for (const len of lengthsFor(g, d)) {
           if (upcomingMinutes() + len > budgetMinutes) {
             budgetHit = true;
@@ -493,35 +630,76 @@ export function suggestSlots(input: PlanInput, sessionId: string, now: Now, coun
 // Day view
 // ---------------------------------------------------------------------------
 
-export type DayItem =
-  | { type: 'fixed'; start: Minutes; end: Minutes; block: FixedBlock }
-  | { type: 'session'; start: Minutes; end: Minutes; session: Session }
-  | { type: 'free'; start: Minutes; end: Minutes };
-
-/** Everything on a day in time order, with free gaps of at least `minFree` minutes. */
-export function dayItems(input: PlanInput, date: DateStr, now: Now, minFree = 30): DayItem[] {
-  const model = new DayModel(input, input.sessions, now);
-  const items: DayItem[] = [
-    ...model.fixed(date).map((b) => ({ type: 'fixed' as const, start: b.start, end: b.end, block: b })),
-    ...input.sessions
-      .filter((x) => x.date === date)
-      .map((x) => ({ type: 'session' as const, start: x.start, end: x.start + x.duration, session: x })),
-  ].sort((a, b) => a.start - b.start);
-
-  const [fs, fe] = model.frame(date);
-  const busy: Interval[] = items
-    .filter((i) => i.type === 'fixed' || (i.type === 'session' && i.session.status !== 'skipped'))
-    .map((i) => [i.start, i.end]);
-  const from = date === now.date ? Math.max(fs, roundUp(now.minutes, 5)) : fs;
-  const gaps = date < now.date ? [] : subtract([from, fe], busy).filter(([a, b]) => b - a >= minFree);
-  return [...items, ...gaps.map(([a, b]) => ({ type: 'free' as const, start: a, end: b }))].sort(
-    (a, b) => a.start - b.start,
-  );
+export interface DayView {
+  date: DateStr;
+  allDay: AllDayItem[];
+  /** Timetable, events and routines. */
+  blocks: FixedBlock[];
+  /** Sessions of the day, skipped ones excluded. */
+  sessions: Session[];
+  wake: Minutes;
+  bed: Minutes;
+  early: boolean;
+  /** Free minutes after everything (from now on, for today). */
+  freeMinutes: Minutes;
 }
 
-export function dayFrame(input: PlanInput, date: DateStr, now: Now): { wake: Minutes; end: Minutes; early: boolean } {
-  const model = new DayModel(input, input.sessions, now);
+/** Everything that is shown for a day in the calendar views. */
+export function dayView(input: PlanInput, date: DateStr, now: Now, model = new DayModel(input, input.sessions, now)): DayView {
   const early = model.isEarlyDay(date);
-  const [, end] = model.frame(date);
-  return { wake: early ? input.settings.earlyWakeTime : input.settings.wakeTime, end, early };
+  const sessions = input.sessions.filter((x) => x.date === date && x.status !== 'skipped').sort((a, b) => a.start - b.start);
+  return {
+    date,
+    allDay: allDayItemsFor(date, input),
+    blocks: [...model.fixed(date), ...model.routines(date)].sort((a, b) => a.start - b.start),
+    sessions,
+    wake: model.wakeOf(date),
+    bed: model.bedOf(date),
+    early,
+    freeMinutes: total(model.free(date)),
+  };
+}
+
+/** Day views for several days, sharing one model. */
+export function dayViews(input: PlanInput, dates: DateStr[], now: Now): DayView[] {
+  const model = new DayModel(input, input.sessions, now);
+  return dates.map((d) => dayView(input, d, now, model));
+}
+
+export interface Positioned<T> {
+  item: T;
+  start: Minutes;
+  end: Minutes;
+  /** Column within a group of overlapping items, and the number of columns of that group. */
+  col: number;
+  cols: number;
+}
+
+/** Side-by-side columns for overlapping items, like a calendar does. */
+export function layoutColumns<T>(items: { item: T; start: Minutes; end: Minutes }[]): Positioned<T>[] {
+  const sorted = [...items].sort((a, b) => a.start - b.start || b.end - a.end);
+  const out: Positioned<T>[] = [];
+  let group: Positioned<T>[] = [];
+  let groupEnd = -1;
+  const flush = () => {
+    const cols = Math.max(1, ...group.map((g) => g.col + 1));
+    for (const g of group) g.cols = cols;
+    out.push(...group);
+    group = [];
+  };
+  for (const it of sorted) {
+    if (it.start >= groupEnd && group.length) flush();
+    const used = new Set(group.filter((g) => g.end > it.start).map((g) => g.col));
+    let col = 0;
+    while (used.has(col)) col++;
+    group.push({ ...it, col, cols: 1 });
+    groupEnd = Math.max(groupEnd, it.end);
+  }
+  if (group.length) flush();
+  return out;
+}
+
+/** Sessions planned inside a time range (used to preview what "Busy" moves). */
+export function sessionsIn(sessions: Session[], date: DateStr, start: Minutes, end: Minutes): Session[] {
+  return sessions.filter((x) => x.date === date && x.status === 'planned' && x.start < end && x.start + x.duration > start);
 }

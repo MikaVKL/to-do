@@ -1,6 +1,6 @@
 import type { DateStr, Minutes, Weekday } from './time';
 
-export type ColorKey = 'sage' | 'lavender' | 'sky' | 'sand' | 'peach' | 'rose' | 'mint' | 'stone';
+export type ColorKey = 'sage' | 'lavender' | 'sky' | 'sand' | 'peach' | 'rose' | 'mint' | 'slate' | 'stone';
 
 /** early = from waking up until 8:00, morning 8–12, afternoon 12–17, evening 17–bedtime */
 export type TimeOfDay = 'early' | 'morning' | 'afternoon' | 'evening';
@@ -28,6 +28,8 @@ interface GoalBase {
 export interface InterestGoal extends GoalBase {
   kind: 'interest';
   sessionsPerWeek: number;
+  /** Days of rest between two sessions (0 = next day is fine). Never twice on the same day. */
+  restDays?: number;
 }
 
 export interface DutyGoal extends GoalBase {
@@ -47,6 +49,10 @@ export interface TimetableEntry {
   weekday: Weekday;
   start: Minutes;
   end: Minutes;
+  /** Overrides the timetable's color. */
+  color?: ColorKey;
+  /** Short label for the week view, e.g. "SCH". */
+  abbr?: string;
 }
 
 /** A repeating weekly schedule such as a school timetable. Versions are separated by validity dates. */
@@ -59,14 +65,48 @@ export interface Timetable {
   entries: TimetableEntry[];
 }
 
-/** One-off fixed block: a work shift, a dentist appointment, a birthday … */
+export type RepeatFreq = 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'yearly';
+
+/** Fixed block: a work shift, a dentist appointment, a birthday, "busy" time … */
 export interface FixedEvent {
   id: string;
-  kind: 'shift' | 'event';
+  /** busy = blocked spontaneously with the "Busy" button */
+  kind: 'shift' | 'event' | 'busy';
   title: string;
+  /** First day. */
   date: DateStr;
   start: Minutes;
+  /** Last day for multi-day events or events past midnight. Defaults to `date`. */
+  endDate?: DateStr;
   end: Minutes;
+  /** All-day events have no times. */
+  allDay?: boolean;
+  /** All-day events only: whether the whole day is blocked (a trip) or not (a birthday). */
+  blocksTime?: boolean;
+  color?: ColorKey;
+  abbr?: string;
+  location?: string;
+  notes?: string;
+  repeat?: { freq: RepeatFreq; until?: DateStr };
+  /** Start dates of occurrences that were removed or changed individually. */
+  exceptions?: DateStr[];
+}
+
+/** A daily routine shown as a thin block: breakfast, way to school, lunch … */
+export interface Routine {
+  id: string;
+  title: string;
+  emoji?: string;
+  duration: Minutes;
+  /**
+   * afterWake: right after waking up · beforeBed: before bedtime · fixed: at `time`
+   * aroundTimetable: before and after each day's timetable blocks (commute)
+   * afterTimetable: after the last timetable block of the day (lunch)
+   */
+  anchor: 'afterWake' | 'beforeBed' | 'fixed' | 'aroundTimetable' | 'afterTimetable';
+  time?: Minutes;
+  /** Empty = every day. */
+  days: Weekday[];
 }
 
 /** Holidays or exceptions: timetables are suspended in this range (inclusive). */
@@ -122,15 +162,36 @@ export interface Session {
   actualMinutes?: Minutes;
 }
 
-/** A fixed block on a given day, resolved from timetables and events. */
+/** A fixed block on a given day, resolved from timetables, events and routines. */
 export interface FixedBlock {
   id: string;
   title: string;
   date: DateStr;
   start: Minutes;
   end: Minutes;
-  source: 'timetable' | 'shift' | 'event';
+  source: 'timetable' | 'shift' | 'event' | 'busy' | 'routine';
   color: ColorKey;
+  abbr?: string;
+  location?: string;
+  notes?: string;
+  /** For events: the event and the start date of this occurrence. For timetables: the timetable id. */
+  refId: string;
+  occurrence?: DateStr;
+  /** Part of a multi-day or overnight event (shown as "continues"). */
+  partial?: boolean;
+  /** An all-day event that blocks the whole day (shown on top, not as a block). */
+  allDay?: boolean;
+}
+
+/** All-day items shown on top of a day: all-day events and holidays. */
+export interface AllDayItem {
+  id: string;
+  title: string;
+  color: ColorKey;
+  kind: 'event' | 'holiday';
+  refId: string;
+  occurrence?: DateStr;
+  blocksTime: boolean;
 }
 
 export interface PlanInput {
@@ -138,6 +199,7 @@ export interface PlanInput {
   timetables: Timetable[];
   events: FixedEvent[];
   holidays: Holiday[];
+  routines?: Routine[];
   settings: Settings;
   /** All stored sessions (any week). */
   sessions: Session[];

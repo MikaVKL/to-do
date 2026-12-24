@@ -2,118 +2,128 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { DayTimeline } from '@/components/DayTimeline';
-import { Bar, Card, Row, Screen, Sub, Title } from '@/components/ui';
+import { MonthCalendar, WeekCalendar } from '@/components/Calendar';
+import { Bar, Card, Row, Screen, Segmented, Sub, Title } from '@/components/ui';
 import { useNow } from '@/hooks/useNow';
-import { dayFrame, fixedBlocksFor } from '@/planner/planner';
+import { dayViews } from '@/planner/planner';
 import { weekSummary } from '@/planner/stats';
-import { addDays, dayOfMonth, fmtDateShort, fmtDuration, weekDays, weekStartOf, weekdayShort } from '@/planner/time';
+import { addDays, fmtDateShort, fmtDuration, parseDate, weekDays, weekStartOf, type DateStr } from '@/planner/time';
 import { planInput, useStore } from '@/store/store';
-import { colors, font, palette } from '@/theme/theme';
+import { colors, font, NOW_COLOR, palette } from '@/theme/theme';
 
-const HOURS = Array.from({ length: 18 }, (_, i) => i + 5); // 5:00 – 22:00
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+const openDay = (date: DateStr) => router.push({ pathname: '/day/[date]', params: { date } });
+
+function shiftMonth(month: string, n: number) {
+  const [y, m] = month.split('-').map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/** The six weeks shown for a month. */
+function monthWeeks(month: string): DateStr[] {
+  const first = weekStartOf(`${month}-01`);
+  return Array.from({ length: 6 }, (_, i) => addDays(first, i * 7));
+}
 
 export default function Week() {
   const now = useNow();
   const state = useStore();
   const current = weekStartOf(now.date);
+  const [mode, setMode] = useState<'week' | 'month'>('week');
   const [weekStart, setWeekStart] = useState(current);
-  const [selected, setSelected] = useState(now.date);
-  const days = weekDays(weekStart);
+  const [month, setMonth] = useState(now.date.slice(0, 7));
   const replan = state.replan;
 
   useFocusEffect(
     useCallback(() => {
-      if (weekStart >= current) replan(weekStart);
-    }, [weekStart, current, replan]),
+      const weeks = mode === 'week' ? [weekStart] : monthWeeks(month);
+      for (const w of weeks) if (w >= current) replan(w);
+    }, [mode, weekStart, month, current, replan]),
   );
-
-  const goTo = (w: string) => {
-    setWeekStart(w);
-    setSelected(w === current ? now.date : w);
-  };
 
   const input = planInput(state);
   const goals = new Map(state.goals.map((g) => [g.id, g]));
-  const plan = state.plans[weekStart];
-  const summary = weekSummary(state.goals, state.sessions, weekStart, now);
 
-  /** Color of the hour cell: whatever fills most of that hour. */
-  const cell = (date: string, hour: number) => {
-    const from = hour * 60;
-    const to = from + 60;
-    let best: { color: string; overlap: number } | null = null;
-    const consider = (start: number, end: number, color: string) => {
-      const overlap = Math.min(end, to) - Math.max(start, from);
-      if (overlap >= 20 && (!best || overlap > best.overlap)) best = { color, overlap };
-    };
-    for (const b of fixedBlocksFor(date, input)) consider(b.start, b.end, b.source === 'shift' ? palette.peach.base : colors.stone);
-    for (const s of state.sessions) {
-      if (s.date !== date || s.status === 'skipped') continue;
-      consider(s.start, s.start + s.duration, palette[goals.get(s.goalId)?.color ?? 'stone'].base);
-    }
-    if (best) return { backgroundColor: (best as { color: string }).color };
-    const f = dayFrame(input, date, now);
-    const awake = from >= f.wake && to <= f.end + 30;
-    return awake ? { borderWidth: 1, borderStyle: 'dashed' as const, borderColor: '#E3DDD2' } : {};
-  };
-
-  return (
-    <Screen>
+  const header = (
+    <>
       <Row style={{ justifyContent: 'space-between' }}>
-        <Title>{weekStart === current ? 'This week' : weekStart === addDays(current, 7) ? 'Next week' : 'Week'}</Title>
+        <Title>
+          {mode === 'month'
+            ? MONTHS[parseDate(`${month}-01`).getMonth()]
+            : weekStart === current
+              ? 'This week'
+              : weekStart === addDays(current, 7)
+                ? 'Next week'
+                : weekStart === addDays(current, -7)
+                  ? 'Last week'
+                  : 'Week'}
+        </Title>
         <Row gap={4}>
-          <Pressable hitSlop={8} disabled={weekStart <= current} onPress={() => goTo(addDays(weekStart, -7))} style={{ opacity: weekStart <= current ? 0.3 : 1 }}>
+          <Pressable hitSlop={8} onPress={() => (mode === 'week' ? setWeekStart(addDays(weekStart, -7)) : setMonth(shiftMonth(month, -1)))}>
             <Ionicons name="chevron-back" size={22} color={colors.ink} />
           </Pressable>
-          <Sub>
-            {fmtDateShort(days[0])} – {fmtDateShort(days[6])}
-          </Sub>
-          <Pressable hitSlop={8} onPress={() => goTo(addDays(weekStart, 7))}>
+          <Pressable
+            onPress={() => {
+              setWeekStart(current);
+              setMonth(now.date.slice(0, 7));
+            }}
+          >
+            <Sub>
+              {mode === 'week' ? `${fmtDateShort(weekStart)} – ${fmtDateShort(addDays(weekStart, 6))}` : month.slice(0, 4)}
+            </Sub>
+          </Pressable>
+          <Pressable hitSlop={8} onPress={() => (mode === 'week' ? setWeekStart(addDays(weekStart, 7)) : setMonth(shiftMonth(month, 1)))}>
             <Ionicons name="chevron-forward" size={22} color={colors.ink} />
           </Pressable>
         </Row>
       </Row>
+      <View style={{ marginTop: 12 }}>
+        <Segmented
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: 'week', label: 'Week' },
+            { value: 'month', label: 'Month' },
+          ]}
+        />
+      </View>
+    </>
+  );
 
-      <Row gap={6} style={{ marginTop: 14 }}>
-        {days.map((d, i) => {
-          const on = d === selected;
-          return (
-            <Pressable
-              key={d}
-              onPress={() => setSelected(d)}
-              style={{ flex: 1, paddingVertical: 9, borderRadius: 16, alignItems: 'center', backgroundColor: on ? colors.ink : '#fff' }}
-            >
-              <Text style={{ fontSize: 11, color: on ? '#ffffffb0' : colors.muted }}>{weekdayShort(i).toUpperCase()}</Text>
-              <Text style={{ fontWeight: '700', fontSize: 17, color: on ? '#fff' : colors.ink }}>{dayOfMonth(d)}</Text>
-              {d === now.date && !on && <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: palette.sage.dark, marginTop: 2 }} />}
-            </Pressable>
-          );
-        })}
-      </Row>
+  if (mode === 'month') {
+    const days = monthWeeks(month).flatMap(weekDays);
+    const views = new Map(dayViews(input, days, now).map((v) => [v.date, v]));
+    return (
+      <Screen>
+        {header}
+        <Card style={{ marginTop: 12, padding: 8 }}>
+          <MonthCalendar month={month} views={views} now={now} goals={goals} onSelectDay={openDay} />
+        </Card>
+        <Sub style={{ marginTop: 8, textAlign: 'center', fontSize: 12 }}>Tap a day to open it.</Sub>
+      </Screen>
+    );
+  }
 
-      <Card style={{ marginTop: 12, padding: 12 }}>
-        <View style={{ flexDirection: 'row', gap: 4 }}>
-          <View style={{ width: 22 }}>
-            <Text style={{ height: 16 }} />
-            {HOURS.map((h) => (
-              <Text key={h} style={{ height: 14, marginBottom: 3, fontSize: 9, color: colors.muted, textAlign: 'right' }}>
-                {h % 2 === 0 ? h : ''}
-              </Text>
-            ))}
-          </View>
-          {days.map((d, i) => (
-            <Pressable key={d} style={{ flex: 1 }} onPress={() => setSelected(d)}>
-              <Text style={{ height: 16, fontSize: 10, textAlign: 'center', fontWeight: '700', color: d === selected ? colors.ink : colors.muted }}>
-                {weekdayShort(i)[0]}
-              </Text>
-              {HOURS.map((h) => (
-                <View key={h} style={[{ height: 14, marginBottom: 3, borderRadius: 5 }, cell(d, h)]} />
-              ))}
-            </Pressable>
-          ))}
-        </View>
+  const days = weekDays(weekStart);
+  const views = dayViews(input, days, now);
+  const plan = weekStart >= current ? state.plans[weekStart] : undefined;
+  const summary = weekSummary(state.goals, state.sessions, weekStart, now);
+
+  return (
+    <Screen>
+      {header}
+      <Card style={{ marginTop: 12, paddingLeft: 0, paddingRight: 8, paddingVertical: 10 }}>
+        <WeekCalendar views={views} now={now} goals={goals} onSelectDay={openDay} />
       </Card>
+      <Row gap={12} style={{ marginTop: 8, flexWrap: 'wrap', paddingHorizontal: 4 }}>
+        <Sub style={{ fontSize: 11.5 }}>■ upcoming</Sub>
+        <Sub style={{ fontSize: 11.5 }}>□ past</Sub>
+        <Sub style={{ fontSize: 11.5 }}>✓ done</Sub>
+        <Text style={{ fontSize: 11.5, color: NOW_COLOR, fontWeight: '600' }}>— now</Text>
+        <Sub style={{ fontSize: 11.5 }}>Tap a day or an empty spot</Sub>
+      </Row>
 
       {plan && plan.unplaced.length > 0 && (
         <Card style={{ marginTop: 12, backgroundColor: palette.sand.light }}>
@@ -124,7 +134,7 @@ export default function Week() {
               {u.reason === 'budget' ? 'would eat your free time' : 'no free slot that matches'}
             </Sub>
           ))}
-          <Sub style={{ marginTop: 6 }}>Lower the target, pause a goal or allow more times or days.</Sub>
+          <Sub style={{ marginTop: 6 }}>Lower the target, pause a goal, allow more times or days, or fewer rest days.</Sub>
         </Card>
       )}
 
@@ -155,11 +165,6 @@ export default function Week() {
           {fmtDuration(plan.stats.budgetMinutes)} · {Math.round(state.settings.freeShare * 100)}% stays yours
         </Sub>
       )}
-
-      <Text style={[font.h2, { marginTop: 20 }]}>
-        {weekdayShort(days.indexOf(selected))}, {fmtDateShort(selected)}
-      </Text>
-      <DayTimeline date={selected} now={now} />
     </Screen>
   );
 }

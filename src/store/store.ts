@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { planWeek, type PlanResult } from '@/planner/planner';
+import { planWeek, sessionsIn, type PlanResult } from '@/planner/planner';
 import { addDays, nowParts, weekDays, weekStartOf, type DateStr, type Minutes } from '@/planner/time';
 import {
   DEFAULT_SETTINGS,
@@ -9,6 +9,7 @@ import {
   type Goal,
   type Holiday,
   type PlanInput,
+  type Routine,
   type Session,
   type Settings,
   type Timetable,
@@ -21,6 +22,7 @@ interface Data {
   timetables: Timetable[];
   events: FixedEvent[];
   holidays: Holiday[];
+  routines: Routine[];
   settings: Settings;
   sessions: Session[];
   /** Last plan result per week start, for warnings in the UI. Not persisted. */
@@ -37,6 +39,14 @@ interface Actions {
   deleteTimetable: (id: string) => void;
   saveEvent: (e: FixedEvent) => void;
   deleteEvent: (id: string) => void;
+  /** Changes one occurrence of a repeating event: it leaves the series and becomes its own event. */
+  saveOccurrence: (seriesId: string, occurrence: DateStr, e: FixedEvent) => void;
+  /** Removes one occurrence of a repeating event. */
+  deleteOccurrence: (seriesId: string, occurrence: DateStr) => void;
+  /** Blocks time spontaneously; planned sessions inside it move elsewhere. */
+  blockBusy: (date: DateStr, start: Minutes, end: Minutes, title: string) => void;
+  saveRoutine: (r: Routine) => void;
+  deleteRoutine: (id: string) => void;
   /** Copies last week's shifts into the week starting at `weekStart`. */
   copyShifts: (weekStart: DateStr) => number;
   saveHoliday: (h: Holiday) => void;
@@ -57,6 +67,7 @@ export const planInput = (s: Data): PlanInput => ({
   timetables: s.timetables,
   events: s.events,
   holidays: s.holidays,
+  routines: s.routines,
   settings: s.settings,
   sessions: s.sessions,
 });
@@ -97,6 +108,7 @@ export const useStore = create<State>()(
         timetables: [],
         events: [],
         holidays: [],
+        routines: [],
         settings: DEFAULT_SETTINGS,
         sessions: [],
         plans: {},
@@ -128,6 +140,31 @@ export const useStore = create<State>()(
             events: d.events.some((x) => x.id === e.id) ? d.events.map((x) => (x.id === e.id ? e : x)) : [...d.events, e],
           })),
         deleteEvent: (id) => update((d) => ({ events: d.events.filter((x) => x.id !== id) })),
+        saveOccurrence: (seriesId, occurrence, e) =>
+          update((d) => ({
+            events: [
+              ...d.events.map((x) => (x.id === seriesId ? { ...x, exceptions: [...(x.exceptions ?? []), occurrence] } : x)),
+              { ...e, id: newId(), repeat: undefined, exceptions: undefined },
+            ],
+          })),
+        deleteOccurrence: (seriesId, occurrence) =>
+          update((d) => ({
+            events: d.events.map((x) => (x.id === seriesId ? { ...x, exceptions: [...(x.exceptions ?? []), occurrence] } : x)),
+          })),
+        blockBusy: (date, start, end, title) =>
+          update((d) => {
+            const inside = new Set(sessionsIn(d.sessions, date, start, end).map((x) => x.id));
+            return {
+              events: [...d.events, { id: newId(), kind: 'busy', title: title || 'Busy', date, start, end }],
+              // moved sessions inside the busy time may be planned anew
+              sessions: d.sessions.map((x) => (inside.has(x.id) ? { ...x, pinned: false } : x)),
+            };
+          }),
+        saveRoutine: (r) =>
+          update((d) => ({
+            routines: d.routines.some((x) => x.id === r.id) ? d.routines.map((x) => (x.id === r.id ? r : x)) : [...d.routines, r],
+          })),
+        deleteRoutine: (id) => update((d) => ({ routines: d.routines.filter((x) => x.id !== id) })),
         copyShifts: (weekStart) => {
           const last = new Set(weekDays(addDays(weekStart, -7)));
           const target = new Set(weekDays(weekStart));
@@ -157,7 +194,9 @@ export const useStore = create<State>()(
     },
     {
       name: 'planner-data',
-      version: 1,
+      version: 2,
+      // v2 adds routines; older data simply gets an empty list through merge()
+      migrate: (persisted) => persisted as State,
       storage: createJSONStorage(() => AsyncStorage),
       partialize: ({ plans, ...rest }) => {
         const data: Partial<State> = {};
@@ -166,7 +205,7 @@ export const useStore = create<State>()(
       },
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<Data>;
-        return { ...current, ...p, settings: { ...DEFAULT_SETTINGS, ...p.settings } };
+        return { ...current, ...p, routines: p.routines ?? [], settings: { ...DEFAULT_SETTINGS, ...p.settings } };
       },
     },
   ),

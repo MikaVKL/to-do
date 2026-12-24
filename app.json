@@ -31,7 +31,8 @@
           "hidden": true,
           "style": "dark"
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker"
     ],
     "scheme": "planner",
     "experiments": {

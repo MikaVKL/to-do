@@ -40,6 +40,9 @@ export default function RootLayout() {
         <Stack.Screen name="event/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="holiday/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="routine/[id]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="day/[date]" />
+        <Stack.Screen name="busy" options={{ presentation: 'transparentModal', animation: 'fade' }} />
       </Stack>
     </SafeAreaProvider>
   );
