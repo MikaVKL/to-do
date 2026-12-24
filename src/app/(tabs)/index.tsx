@@ -20,8 +20,15 @@ export default function Today() {
   const now = useNow();
   const state = useStore();
   const replan = useStore((s) => s.replan);
-  useFocusEffect(useCallback(() => replan(), [replan]));
-  useEffect(() => replan(), [replan, now.date]); // a new day has started
+  useFocusEffect(
+    useCallback(() => {
+      replan();
+    }, [replan]),
+  );
+  // a new day has started
+  useEffect(() => {
+    replan();
+  }, [replan, now.date]);
 
   const goals = new Map(state.goals.map((g) => [g.id, g]));
   const today = state.sessions.filter((s) => s.date === now.date && s.status !== 'skipped').sort((a, b) => a.start - b.start);

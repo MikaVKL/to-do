@@ -101,7 +101,11 @@ export const useStore = create<State>()(
         sessions: [],
         plans: {},
 
-        replan: (weekStart) => set(replanWeeks(get(), weekStart ? [weekStart] : undefined)),
+        // Braces matter: with the persist middleware, set() returns a Promise, and
+        // effects that call replan() must not return it.
+        replan: (weekStart) => {
+          set(replanWeeks(get(), weekStart ? [weekStart] : undefined));
+        },
 
         saveGoal: (goal) =>
           update((d) => ({
